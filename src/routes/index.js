@@ -8,7 +8,11 @@ const routes = (app) => {
         res.status(200).send("Curso de Express API")
     });
     
-    app.use(express.json(), livros, autores, editoras);
+    app.use(express.json(),
+        livros, 
+        autores, 
+        editoras
+    );
 };
 
 export default routes;

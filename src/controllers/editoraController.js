@@ -1,51 +1,51 @@
-import { editora } from "../models/Editora.js";
+import { editoras } from "../models/index.js";
 
 class EditoraController {
-    static async listarEditoras(req, res) {
+    static async listarEditoras(req, res, next) {
         try {
-            const listaEditoras = await editora.find({});
+            const listaEditoras = await editoras.find({});
             res.status(200).json(listaEditoras);
-        } catch (error) {
-            res.status(500).json({ message: `${error.message} - falha na requisição` });
+        } catch (erro) {
+            next(erro);
         }
     };
 
-    static async listarEditoraPorId(req, res) {
+    static async listarEditoraPorId(req, res, next) {
         try {
             const id = req.params.id;
-            const buscarEditora = await editora.findById(id);
+            const buscarEditora = await editoras.findById(id);
             res.status(200).json(buscarEditora);
-        } catch (error) {
-            res.status(500).json({ message: `${error.message} - falha ao buscar editora` });
+        } catch (erro) {
+            next(erro);
         }
     };
 
-    static async cadastrarEditora(req, res) {
+    static async cadastrarEditora(req, res, next) {
         try {
-            const novaEditora = await editora.create(req.body);
+            const novaEditora = await editoras.create(req.body);
             res.status(201).json({message: "editora criada com sucesso", editora: novaEditora});
-        } catch (error) {
-            res.status(500).json({ message: `${error.message} - falha ao cadastrar editora` });
+        } catch (erro) {
+            next(erro);
         }
     };
 
-    static async atualizarEditora(req, res) {
+    static async atualizarEditora(req, res, next) {
         try {
             const id = req.params.id;
-            await editora.findByIdAndUpdate(id, req.body);
+            await editoras.findByIdAndUpdate(id, req.body);
             res.status(200).json({ message: "editora atualizada com sucesso" });
-        } catch (error) {
-            res.status(500).json({ message: `${error.message} - falha ao atualizar editora` });
+        } catch (erro) {
+            next(erro);
         }
     };
 
-    static async deletarEditora(req, res) {
+    static async deletarEditora(req, res, next) {
         try {
             const id = req.params.id;
-            await editora.findByIdAndDelete(id);
+            await editoras.findByIdAndDelete(id);
             res.status(200).json({ message: "editora deletada com sucesso" });
-        } catch (error) {
-            res.status(500).json({ message: `${error.message} - falha ao deletar editora` });
+        } catch (erro) {
+            next(erro);
         }
     };
 };
