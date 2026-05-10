@@ -1,94 +1,127 @@
 import NaoEncontrado from "../erros/NaoEncontrado.js";
-import { livros } from "../models/index.js";
+import { autores, livros } from "../models/index.js";
 
 class LivroController {
-    static async listarLivros(req, res, next) {
+    static listarLivros = async (req, res, next) => {
         try {
-            const listaLivros = await livros.find({});
-            res.status(200).json(listaLivros);
+        const livrosResultado = await livros.find()
+            .populate("autor")
+            .exec();
+
+        res.status(200).json(livrosResultado);
         } catch (erro) {
-            next(erro);
+        next(erro);
         }
     };
 
-    static async listarLivroPorId(req, res, next) {
+    static listarLivroPorId = async (req, res, next) => {
         try {
-            const id = req.params.id;
+        const id = req.params.id;
 
-            const livroResultado = await livros.findById(id)
-                .populate("autor", "nome")
-                .populate("editora", "nome")
-                .exec();
-            
-            if (livroResultado !== null) {
-                res.status(200).json(livroResultado);
-            } else {
-                next(new NaoEncontrado("Id do Livro não localizado."));
-            }
+        const livroResultado = await livros.findById(id)
+            .populate("autor", "nome")
+            .exec();
+
+        if (livroResultado !== null) {
+            res.status(200).send(livroResultado);
+        } else {
+            next(new NaoEncontrado("Id do livro não localizado."));
+        }
         } catch (erro) {
-            next(erro);
+        next(erro);
         }
     };
 
     static cadastrarLivro = async (req, res, next) => {
         try {
-            let novoLivro = new livros(req.body);
+        let livro = new livros(req.body);
 
-            const livroResultado = await novoLivro.save();
+        const livroResultado = await livro.save();
 
-            res.status(201).send(livroResultado.toJSON());
+        res.status(201).send(livroResultado.toJSON());
         } catch (erro) {
-            next(erro);
+        next(erro);
         }
     };
 
-    static async atualizarLivro(req, res, next) {
+    static atualizarLivro = async (req, res, next) => {
         try {
-            const id = req.params.id;
-            const livroResultado = await livros.findByIdAndUpdate(id, {$set: req.body});
+        const id = req.params.id;
+        
+        const livroResultado = await livros.findByIdAndUpdate(id, {$set: req.body});
 
-            if (livroResultado !== null) {
-                res.status(200).json({ message: "Livro atualizado com sucesso" });
-            } else {
-                next(new NaoEncontrado("Id do Livro não localizado."));
-            }
+        if (livroResultado !== null) {
+            res.status(200).send({message: "Livro atualizado com sucesso"});
+        } else {
+            next(new NaoEncontrado("Id do livro não localizado."));
+        }
         } catch (erro) {
-            next(erro);
+        next(erro);
         }
     };
 
-    static async deletarLivro(req, res, next) {
+    static excluirLivro = async (req, res, next) => {
         try {
-            const id = req.params.id;
-            
-            const livroResultado = await livros.findByIdAndDelete(id);
+        const id = req.params.id;
 
-            if (livroResultado !== null) {
-                res.status(200).json({ message: "Livro removido com sucesso" });
-            } else {
-                next(new NaoEncontrado("Id do Livro não localizado."));
-            }
+        const livroResultado = await livros.findByIdAndDelete(id);
+
+        if (livroResultado !== null) {
+            res.status(200).send({message: "Livro removido com sucesso"});
+        } else {
+            next(new NaoEncontrado("Id do livro não localizado."));
+        }
         } catch (erro) {
-            next(erro);
+        next(erro);
         }
     };
 
-    static listarLivrosPorFiltro = async (req, res, next) => {
+    static listarLivroPorFiltro = async (req, res, next) => {
         try {
-            const { editora, titulo } = req.query;
+        const busca = await processaBusca(req.query);
 
-            const busca = {};
-
-            if (editora) busca.editora = editora;
-            if (titulo) busca.titulo = { $regex: titulo, $options: "i" };
-
-            const livroResultado = await livros.find(busca);
-
-            res.status(200).send(livroResultado);
+        if (busca !== null) {
+            const livrosResultado = await livros
+                .find(busca)
+                .populate("autor");
+        
+            req.resultado = livrosResultado;
+            next();
+        } else {
+            res.status(200).send([]);
+        }
         } catch (erro) {
-            next(erro);
+        next(erro);
         }
     };
-};
+}
+
+async function processaBusca(parametros) {
+  const { editora, titulo, minPaginas, maxPaginas, nomeAutor } = parametros;
+
+  let busca = {};
+
+  if (editora) busca.editora = editora;
+  if (titulo) busca.titulo = { $regex: titulo, $options: "i" };
+
+  if (minPaginas || maxPaginas) busca.numeroPaginas = {};
+
+  // gte = Greater Than or Equal = Maior ou igual que
+  if (minPaginas) busca.numeroPaginas.$gte = minPaginas;
+  // lte = Less Than or Equal = Menor ou igual que
+  if (maxPaginas) busca.numeroPaginas.$lte = maxPaginas;
+
+  if (nomeAutor) {
+    const autor = await autores.findOne({ nome: nomeAutor });
+
+    if (autor !== null) {
+      busca.autor = autor._id;
+    } else {
+      busca = null;
+    }
+  }
+
+  return busca;
+}
 
 export default LivroController;
